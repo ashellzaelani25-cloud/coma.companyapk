@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>coma.company apk - Manajemen Orderan & Keuangan Dropship</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js untuk Grafik Performa -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        shopee: '#EE4D2D',
+                        tiktok: '#000000',
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+    <!-- Toast Notification Container (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (Pengganti confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-500 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white" id="confirm-title">Konfirmasi Tindakan</h3>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-6" id="confirm-message">Apakah Anda yakin ingin melanjutkan?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Wrapper -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col justify-between">
+            <div>
+                <!-- Brand Logo -->
+                <div class="h-16 flex items-center justify-between px-6 border-b border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+                            <i class="fa-solid fa-boxes-packing"></i>
+                        </div>
+                        <div class="truncate">
+                            <span class="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">coma.company</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300 px-1.5 py-0.5 rounded ml-1">APK</span>
+                        </div>
+                    </div>
+                    <button id="close-sidebar-btn" class="lg:hidden text-slate-500 hover:text-slate-700 dark:text-slate-400 p-2">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="p-4 space-y-1.5">
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 transition">
+                        <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                        <span>Dashboard & Performa</span>
+                    </button>
+                    <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-truck-fast w-5 text-center"></i>
+                        <span>Data Orderan & Resi</span>
+                        <span id="badge-unpaid" class="ml-auto bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('samples')" data-tab="samples" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-gift w-5 text-center"></i>
+                        <span>Sampel Produk Keluar</span>
+                    </button>
+                    <button onclick="switchTab('members')" data-tab="members" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-users-line w-5 text-center"></i>
+                        <span>Member & Klasemen Top</span>
+                    </button>
+                    <button onclick="switchTab('trending')" data-tab="trending" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-fire-flame-curved w-5 text-center text-orange-500"></i>
+                        <span>Produk Trending</span>
+                        <span class="ml-auto bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md">HOT</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer / Actions -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                <a href="https://wa.me/6289528798218?text=Halo%20Customer%20Service%20coma.company%20apk,%20saya%20butuh%20bantuan%20terkait%20orderan%20dropship." target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-green-600 hover:bg-green-700 text-white shadow-md shadow-green-600/20 transition">
+                    <i class="fa-brands fa-whatsapp text-base"></i> CS WhatsApp (0895-2879-8218)
+                </a>
+                <button onclick="exportDataCSV()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition">
+                    <i class="fa-solid fa-file-excel"></i> Export Laporan CSV
+                </button>
+                <div class="flex items-center justify-between pt-2">
+                    <button id="theme-toggle" class="flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white p-2 rounded-lg transition">
+                        <i id="theme-icon" class="fa-solid fa-moon"></i>
+                        <span id="theme-text">Mode Gelap</span>
+                    </button>
+                    <button onclick="confirmResetDemo()" class="text-xs text-slate-400 hover:text-rose-500 p-2 transition" title="Reset Data Contoh">
+                        <i class="fa-solid fa-rotate-right"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Header -->
+        <div class="lg:hidden sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button id="open-sidebar-btn" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <span class="font-extrabold text-base text-slate-900 dark:text-white">coma.company apk</span>
+            </div>
+            <button onclick="openOrderModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-md flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Order Baru
+            </button>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 lg:ml-64 p-4 sm:p-6 lg:p-8 max-w-full overflow-x-hidden">
+            
+            <!-- Top Action Bar (Desktop) -->
+            <header class="hidden lg:flex items-center justify-between mb-8">
+                <div>
+                    <h1 id="page-title" class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Dashboard & Analitik Performa</h1>
+                    <p id="page-subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">coma.company apk — Pantau arus kas, sisa tagihan dropship, resi terkirim, dan peringkat member.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a href="https://wa.me/6289528798218?text=Halo%20Customer%20Service%20coma.company%20apk,%20saya%20ingin%20bertanya%20terkait%20data%20dropship." target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i> WA CS
+                    </a>
+                    <button onclick="openSampleModal()" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-gift text-amber-500"></i> Catat Sampel
+                    </button>
+                    <button onclick="openOrderModal()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-lg shadow-brand-600/25 transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Tambah Orderan
+                    </button>
+                </div>
+            </header>
+
+            <!-- ==================== TAB 1: DASHBOARD & PERFORMA ==================== -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                
+                <!-- KPI Cards (Keuangan & Operasional Utama) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+                    <!-- Uang Masuk (Sudah Dibayar Dropship) -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700 shadow-sm relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 rounded-lg">Uang Masuk (Lunas)</span>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <i class="fa-solid fa-wallet"></i>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white" id="kpi-paid-amount">Rp 0</div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center gap-1">
+                            <span id="kpi-paid-count" class="font-semibold text-emerald-600 dark:text-emerald-400">0</span> orderan sudah dibayar dropship
+                        </p>
+                    </div>
+
+                    <!-- Sisa Total Barang Belum Dibayar (Piutang) -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700 shadow-sm relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/30 px-2.5 py-1 rounded-lg">Belum Dibayar (Sisa)</span>
+                            <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                <i class="fa-solid fa-hand-holding-dollar"></i>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-extrabold text-rose-600 dark:text-rose-400" id="kpi-unpaid-amount">Rp 0</div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                            <span id="kpi-unpaid-pcs" class="font-bold text-slate-700 dark:text-slate-200">0 pcs</span> barang belum lunas (<span id="kpi-unpaid-orders">0</span> order)
+                        </p>
+                    </div>
+
+                    <!-- Resi Sudah Dikirim -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700 shadow-sm relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 rounded-lg">Resi Terkirim</span>
+                            <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i class="fa-solid fa-truck-ramp-box"></i>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white"><span id="kpi-shipped-count">0</span> <span class="text-sm font-medium text-slate-400">/ <span id="kpi-total-orders">0</span> Resi</span></div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                            Shopee: <span id="kpi-shopee-count" class="font-bold text-shopee">0</span> • TikTok: <span id="kpi-tiktok-count" class="font-bold text-slate-800 dark:text-white">0</span>
+                        </p>
+                    </div>
+
+                    <!-- Sampel Produk Keluar -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700 shadow-sm relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 px-2.5 py-1 rounded-lg">Sampel Keluar</span>
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                <i class="fa-solid fa-box-open"></i>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white"><span id="kpi-sample-pcs">0</span> <span class="text-sm font-medium text-slate-400">Pcs</span></div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                            Nilai HPP Sampel: <span id="kpi-sample-value" class="font-semibold text-slate-700 dark:text-slate-300">Rp 0</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Performa Harian, Mingguan, Bulanan -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-gradient-to-br from-indigo-600 to-brand-700 rounded-2xl p-5 text-white shadow-lg shadow-brand-600/20">
+                        <div class="flex items-center justify-between opacity-85 text-xs font-semibold uppercase tracking-wider mb-1">
+                            <span>Performa Hari Ini</span>
+                            <i class="fa-solid fa-calendar-day"></i>
+                        </div>
+                        <div class="text-2xl font-extrabold" id="perf-daily-omzet">Rp 0</div>
+                        <div class="text-xs opacity-90 mt-2 flex justify-between border-t border-white/20 pt-2">
+                            <span><strong id="perf-daily-pcs">0</strong> pcs terjual</span>
+                            <span><strong id="perf-daily-orders">0</strong> order</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">
+                            <span>Performa 7 Hari Terakhir</span>
+                            <i class="fa-solid fa-calendar-week text-brand-500"></i>
+                        </div>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white" id="perf-weekly-omzet">Rp 0</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex justify-between border-t border-slate-100 dark:border-slate-700 pt-2">
+                            <span><strong id="perf-weekly-pcs" class="text-slate-800 dark:text-slate-200">0</strong> pcs terjual</span>
+                            <span><strong id="perf-weekly-orders" class="text-slate-800 dark:text-slate-200">0</strong> order</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">
+                            <span>Performa Bulan Ini</span>
+                            <i class="fa-solid fa-calendar-days text-emerald-500"></i>
+                        </div>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white" id="perf-monthly-omzet">Rp 0</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex justify-between border-t border-slate-100 dark:border-slate-700 pt-2">
+                            <span><strong id="perf-monthly-pcs" class="text-slate-800 dark:text-slate-200">0</strong> pcs terjual</span>
+                            <span><strong id="perf-monthly-orders" class="text-slate-800 dark:text-slate-200">0</strong> order</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grafik Analitik & Top Klasemen Mini -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Chart Area -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white">Grafik Performa Penjualan Dropship</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan omzet Shopee vs TikTok berdasarkan rentang waktu</p>
+                            </div>
+                            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-700 p-1 self-start">
+                                <button onclick="updateChartPeriod('daily')" id="btn-chart-daily" class="chart-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-600 text-brand-600 dark:text-white shadow-sm transition">Harian</button>
+                                <button onclick="updateChartPeriod('weekly')" id="btn-chart-weekly" class="chart-period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition">Mingguan</button>
+                                <button onclick="updateChartPeriod('monthly')" id="btn-chart-monthly" class="chart-period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition">Bulanan</button>
+                            </div>
+                        </div>
+                        <div class="relative h-72 w-full">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Top 5 Klasemen Dropship Mini -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-trophy text-amber-500"></i> Top Dropshipper
+                                </h2>
+                                <button onclick="switchTab('members')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Lihat Semua</button>
+                            </div>
+                            <div id="dashboard-top-leaderboard" class="space-y-3">
+                                <!-- Diisi via JS -->
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 text-center">
+                            <p class="text-[11px] text-slate-400">Peringkat dihitung otomatis dari total omzet pesanan valid.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Widget Produk Trending (Best Seller) di Dashboard -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i class="fa-solid fa-fire-flame-curved text-orange-500"></i> Produk Trending / Best Seller Dropship
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Article dengan perputaran pcs dan omzet paling kencang untuk diprioritaskan jualannya.</p>
+                        </div>
+                        <button onclick="switchTab('trending')" class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline self-start sm:self-auto">
+                            Buka Analitik Trending Lengkap <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                    <div id="dashboard-trending-products" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: DATA ORDERAN & RESI ==================== -->
+            <section id="tab-orders" class="tab-content hidden space-y-5">
+                
+                <!-- Filter & Search Bar -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row gap-3 justify-between">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="search-order" oninput="renderOrdersTable()" placeholder="Cari nama member, article produk, atau nomor resi..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <select id="filter-platform" onchange="renderOrdersTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="ALL">Semua Aplikasi</option>
+                            <option value="Shopee">Shopee</option>
+                            <option value="TikTok">TikTok Shop</option>
+                        </select>
+                        <select id="filter-payment" onchange="renderOrdersTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="ALL">Semua Status Bayar</option>
+                            <option value="PAID">Sudah Dibayar (Lunas)</option>
+                            <option value="UNPAID">Belum Dibayar (Piutang)</option>
+                        </select>
+                        <select id="filter-shipping" onchange="renderOrdersTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="ALL">Semua Status Resi</option>
+                            <option value="SHIPPED">Resi Sudah Dikirim</option>
+                            <option value="PENDING">Belum Dikirim</option>
+                        </select>
+                        <button onclick="openOrderModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Input Order
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabel Orderan -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="py-3.5 px-4">Tanggal & Apk</th>
+                                    <th class="py-3.5 px-4">Member Dropship</th>
+                                    <th class="py-3.5 px-4">Article Produk</th>
+                                    <th class="py-3.5 px-4 text-right">Harga/Pcs & Qty</th>
+                                    <th class="py-3.5 px-4 text-right">Total Tagihan</th>
+                                    <th class="py-3.5 px-4">No. Resi & Status Kirim</th>
+                                    <th class="py-3.5 px-4">Pembayaran Dropship</th>
+                                    <th class="py-3.5 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table-body" class="divide-y divide-slate-100 dark:divide-slate-700/70 text-sm">
+                                <!-- Diisi via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="orders-empty-state" class="hidden py-12 text-center">
+                        <div class="w-14 h-14 rounded-full bg-slate-100 dark:bg-slate-700 mx-auto flex items-center justify-center text-slate-400 mb-3">
+                            <i class="fa-solid fa-inbox text-2xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Tidak ada data orderan ditemukan</p>
+                        <p class="text-xs text-slate-400 mt-1">Ubah filter pencarian atau tambahkan orderan baru.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: SAMPEL PRODUK KELUAR ==================== -->
+            <section id="tab-samples" class="tab-content hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Log Sampel Produk Keluar</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Catatan distribusi sampel produk untuk afiliator & member dropship (Konten TikTok / Shopee Video).</p>
+                    </div>
+                    <button onclick="openSampleModal()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Catat Sampel Keluar
+                    </button>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="py-3.5 px-4">Tanggal Keluar</th>
+                                    <th class="py-3.5 px-4">Penerima (Member/Kreator)</th>
+                                    <th class="py-3.5 px-4">Nama Article Produk</th>
+                                    <th class="py-3.5 px-4 text-center">Jumlah (Pcs)</th>
+                                    <th class="py-3.5 px-4 text-right">Estimasi Nilai/Pcs</th>
+                                    <th class="py-3.5 px-4">Keterangan / Resi</th>
+                                    <th class="py-3.5 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="samples-table-body" class="divide-y divide-slate-100 dark:divide-slate-700/70 text-sm">
+                                <!-- Diisi via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: LIST MEMBER & KLASEMEN TOP ==================== -->
+            <section id="tab-members" class="tab-content hidden space-y-6">
+                
+                <!-- Podium Top 3 Klasemen -->
+                <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-400/30 mb-2">
+                                <i class="fa-solid fa-crown"></i> LEADERBOARD RESMI
+                            </span>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Klasemen Top Dropshipper</h2>
+                            <p class="text-xs text-slate-300 mt-1">Peringkat real-time berdasarkan akumulasi omzet & kuantitas orderan member.</p>
+                        </div>
+                        <button onclick="openMemberModal()" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold shadow-lg transition flex items-center gap-2 self-start">
+                            <i class="fa-solid fa-user-plus text-brand-600"></i> Tambah Member Baru
+                        </button>
+                    </div>
+
+                    <!-- Top 3 Cards -->
+                    <div id="podium-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+                <!-- Tabel Lengkap List Nama Member & Tagihan Per Member -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900 dark:text-white">Daftar Lengkap Member & Rekap Keuangan</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Klik nama member untuk melihat rincian performa & sisa tagihan belum dibayar.</p>
+                        </div>
+                        <input type="text" id="search-member" oninput="renderMembersSection()" placeholder="Cari nama member..." class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="py-3.5 px-4 w-16 text-center">Rank</th>
+                                    <th class="py-3.5 px-4">Nama Member & Kontak</th>
+                                    <th class="py-3.5 px-4 text-center">Total Order</th>
+                                    <th class="py-3.5 px-4 text-center">Total Pcs</th>
+                                    <th class="py-3.5 px-4 text-right">Total Omzet</th>
+                                    <th class="py-3.5 px-4 text-right">Sudah Dibayar</th>
+                                    <th class="py-3.5 px-4 text-right">Sisa Belum Bayar</th>
+                                    <th class="py-3.5 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="members-table-body" class="divide-y divide-slate-100 dark:divide-slate-700/70 text-sm">
+                                <!-- Diisi via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 5: PRODUK TRENDING (BEST SELLER) ==================== -->
+            <section id="tab-trending" class="tab-content hidden space-y-6">
+                <!-- Banner & Filter Trending -->
+                <div class="bg-gradient-to-r from-orange-600 via-rose-600 to-amber-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold mb-2">
+                                <i class="fa-solid fa-fire"></i> RADAR PRODUK TERLARIS
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Produk Trending & Best Seller</h2>
+                            <p class="text-xs sm:text-sm text-orange-50 mt-1 max-w-2xl">
+                                Pantau article produk yang paling banyak terjual (pcs) dan menghasilkan omzet tertinggi agar dropshipper lebih mudah menentukan produk promosi.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 bg-black/20 p-1.5 rounded-2xl backdrop-blur-sm self-start">
+                            <button onclick="setTrendingSort('pcs')" id="sort-trending-pcs" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-orange-600 shadow transition">
+                                Terlaris (Pcs)
+                            </button>
+                            <button onclick="setTrendingSort('omzet')" id="sort-trending-omzet" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/10 transition">
+                                Omzet Tertinggi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Pencarian & Channel -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row gap-3 justify-between">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="search-trending" oninput="renderTrendingSection()" placeholder="Cari nama article produk trending..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
+                    <select id="filter-trending-platform" onchange="renderTrendingSection()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <option value="ALL">Semua Channel (Shopee & TikTok)</option>
+                        <option value="Shopee">Dominan / Order Shopee</option>
+                        <option value="TikTok">Dominan / Order TikTok</option>
+                    </select>
+                </div>
+
+                <!-- Grid Kartu Top 3 Produk Best Seller -->
+                <div id="trending-top-cards" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Tabel Lengkap Ranking Produk Trending -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900 dark:text-white">Peringkat Lengkap Performa Article Produk</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Akumulasi pcs terjual, rata-rata harga/pcs, total omzet, dan distribusi channel.</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="py-3.5 px-4 w-16 text-center">Rank</th>
+                                    <th class="py-3.5 px-4">Article Produk</th>
+                                    <th class="py-3.5 px-4 text-center">Terjual (Pcs)</th>
+                                    <th class="py-3.5 px-4 text-center">Frekuensi Order</th>
+                                    <th class="py-3.5 px-4 text-right">Harga/Pcs</th>
+                                    <th class="py-3.5 px-4 text-right">Total Omzet</th>
+                                    <th class="py-3.5 px-4">Channel Favorit</th>
+                                    <th class="py-3.5 px-4 text-center">Status Tren</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trending-table-body" class="divide-y divide-slate-100 dark:divide-slate-700/70 text-sm">
+                                <!-- Diisi via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODAL TAMBAH / EDIT ORDERAN ==================== -->
+    <div id="order-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 my-8">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 id="order-modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Input Orderan Dropship Baru</h3>
+                <button onclick="closeModal('order-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="order-form" onsubmit="saveOrder(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="order-id">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Orderan *</label>
+                        <input type="date" id="order-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sumber Aplikasi *</label>
+                        <select id="order-platform" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            <option value="Shopee">Shopee</option>
+                            <option value="TikTok">TikTok Shop</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Member Dropship *</label>
+                    <input type="text" id="order-member" list="member-datalist" required placeholder="Pilih atau ketik nama member..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    <datalist id="member-datalist"></datalist>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Article Produk *</label>
+                    <input type="text" id="order-article" required placeholder="Contoh: ART-01 Jaket Coach Hitam XL" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Harga Per Pcs (Rp) *</label>
+                        <input type="number" id="order-price" min="0" required oninput="calculateOrderPreview()" placeholder="85000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jumlah (Pcs) *</label>
+                        <input type="number" id="order-qty" min="1" value="1" required oninput="calculateOrderPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-brand-50 dark:bg-brand-900/30 border border-brand-100 dark:border-brand-800 flex justify-between items-center">
+                    <span class="text-xs font-semibold text-brand-700 dark:text-brand-300">Total Tagihan Order:</span>
+                    <span id="order-total-preview" class="text-base font-extrabold text-brand-700 dark:text-brand-300">Rp 0</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nomor Resi Pengiriman</label>
+                        <input type="text" id="order-resi" placeholder="Contoh: SPXID0491823 / JX28192" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Status Pengiriman Resi</label>
+                        <select id="order-shipping" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            <option value="SHIPPED">Sudah Dikirim</option>
+                            <option value="PENDING">Belum Dikirim (Diproses)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Status Pembayaran Dropship</label>
+                    <select id="order-payment" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        <option value="PAID">Sudah Dibayar (Masuk Kas)</option>
+                        <option value="UNPAID">Belum Dibayar (Masuk Sisa Tagihan)</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="closeModal('order-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/25 transition">Simpan Orderan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL SAMPEL PRODUK KELUAR ==================== -->
+    <div id="sample-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Catat Sampel Produk Keluar</h3>
+                <button onclick="closeModal('sample-modal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="sample-form" onsubmit="saveSample(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Keluar *</label>
+                    <input type="date" id="sample-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Penerima (Member / Kreator) *</label>
+                    <input type="text" id="sample-recipient" list="member-datalist" required placeholder="Nama member penerima sampel..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Article Produk *</label>
+                    <input type="text" id="sample-article" required placeholder="Contoh: ART-05 Kemeja Flanel" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jumlah (Pcs) *</label>
+                        <input type="number" id="sample-qty" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nilai HPP/Pcs (Rp)</label>
+                        <input type="number" id="sample-value" min="0" value="50000" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Keterangan / No. Resi Sampel</label>
+                    <input type="text" id="sample-note" placeholder="Sampel live TikTok / Resi J&T..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="closeModal('sample-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-lg">Simpan Sampel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL TAMBAH MEMBER ==================== -->
+    <div id="member-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Tambah Member Dropship</h3>
+                <button onclick="closeModal('member-modal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="member-form" onsubmit="saveMember(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap / Nama Toko Member *</label>
+                    <input type="text" id="member-name" required placeholder="Contoh: Rina Store Official" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">No. WhatsApp / Kontak</label>
+                    <input type="text" id="member-phone" placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kota / Domisili</label>
+                    <input type="text" id="member-city" placeholder="Contoh: Bandung" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="closeModal('member-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-lg">Daftarkan Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating WA Customer Service Button (Mobile & Quick Access) -->
+    <a href="https://wa.me/6289528798218?text=Halo%20CS%20coma.company%20apk,%20saya%20butuh%20bantuan%20orderan%20dropship." target="_blank" rel="noopener noreferrer" title="Hubungi WA Customer Service (089528798218)" class="fixed bottom-5 left-5 lg:hidden z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-xl shadow-green-600/30 transition transform hover:scale-105">
+        <i class="fa-brands fa-whatsapp text-lg"></i>
+        <span>WA CS</span>
+    </a>
+
+    <script>
+        // =========================================================================
+        // 1. STATE & DATA INITIALIZATION (LocalStorage Persistence)
+        // =========================================================================
+        const STORAGE_KEYS = {
+            ORDERS: 'droptrack_orders_v1',
+            SAMPLES: 'droptrack_samples_v1',
+            MEMBERS: 'droptrack_members_v1',
+            THEME: 'droptrack_theme_v1'
+        };
+
+        // Helper mendapatkan tanggal relatif hari ini (YYYY-MM-DD)
+        function getRelativeDate(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Data Awal (Seed Data) agar langsung terlihat jelas saat pertama dibuka
+        const defaultMembers = [
+            { id: 'm1', name: 'Nadia Fashion ID', phone: '0812-3456-7890', city: 'Bandung' },
+            { id: 'm2', name: 'Rizky Apparel Store', phone: '0857-9988-1122', city: 'Jakarta' },
+            { id: 'm3', name: 'Siska Boutique', phone: '0813-4455-6677', city: 'Surabaya' },
+            { id: 'm4', name: 'Dimas Outfit', phone: '0821-7766-5544', city: 'Yogyakarta' },
+            { id: 'm5', name: 'Aulia Hijab & Wear', phone: '0878-1122-3344', city: 'Bekasi' }
+        ];
+
+        const defaultOrders = [
+            { id: 'ord-101', date: getRelativeDate(0), platform: 'Shopee', member: 'Nadia Fashion ID', article: 'ART-01 Jaket Coach Hitam L', price: 95000, qty: 4, resi: 'SPXID048291042', shipping: 'SHIPPED', payment: 'PAID' },
+            { id: 'ord-102', date: getRelativeDate(0), platform: 'TikTok', member: 'Rizky Apparel Store', article: 'ART-04 Cargo Pants Cream 32', price: 110000, qty: 3, resi: 'JX2948102941', shipping: 'SHIPPED', payment: 'UNPAID' },
+            { id: 'ord-103', date: getRelativeDate(-1), platform: 'TikTok', member: 'Nadia Fashion ID', article: 'ART-02 Hoodie Boxy Navy XL', price: 125000, qty: 5, resi: 'JX2948101188', shipping: 'SHIPPED', payment: 'PAID' },
+            { id: 'ord-104', date: getRelativeDate(-2), platform: 'Shopee', member: 'Siska Boutique', article: 'ART-07 Cardigan Knit Sage', price: 85000, qty: 6, resi: 'SPXID048277123', shipping: 'SHIPPED', payment: 'UNPAID' },
+            { id: 'ord-105', date: getRelativeDate(-3), platform: 'TikTok', member: 'Dimas Outfit', article: 'ART-03 Kaos Oversize Heavyweight', price: 65000, qty: 8, resi: '', shipping: 'PENDING', payment: 'UNPAID' },
+            { id: 'ord-106', date: getRelativeDate(-5), platform: 'Shopee', member: 'Rizky Apparel Store', article: 'ART-01 Jaket Coach Hitam XL', price: 95000, qty: 5, resi: 'SPXID048211900', shipping: 'SHIPPED', payment: 'PAID' },
+            { id: 'ord-107', date: getRelativeDate(-10), platform: 'TikTok', member: 'Aulia Hijab & Wear', article: 'ART-09 Tunik Linen Broken White', price: 90000, qty: 4, resi: 'JX2947001923', shipping: 'SHIPPED', payment: 'PAID' },
+            { id: 'ord-108', date: getRelativeDate(-14), platform: 'Shopee', member: 'Nadia Fashion ID', article: 'ART-04 Cargo Pants Black 30', price: 110000, qty: 6, resi: 'SPXID048100293', shipping: 'SHIPPED', payment: 'PAID' }
+        ];
+
+        const defaultSamples = [
+            { id: 'smp-1', date: getRelativeDate(-1), recipient: 'Nadia Fashion ID', article: 'ART-02 Hoodie Boxy Navy XL', qty: 2, value: 75000, note: 'Sampel Live TikTok - Resi J&T JP928192' },
+            { id: 'smp-2', date: getRelativeDate(-4), recipient: 'Siska Boutique', article: 'ART-07 Cardigan Knit Sage', qty: 1, value: 52000, note: 'Sampel Konten Shopee Video' }
+        ];
+
+        let orders = [];
+        let samples = [];
+        let members = [];
+        let salesChartInstance = null;
+        let currentChartPeriod = 'daily';
+        let trendingSortBy = 'pcs';
+
+        // Load data dari LocalStorage
+        function loadState() {
+            try {
+                const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+                const savedSamples = localStorage.getItem(STORAGE_KEYS.SAMPLES);
+                const savedMembers = localStorage.getItem(STORAGE_KEYS.MEMBERS);
+
+                orders = savedOrders ? JSON.parse(savedOrders) : [...defaultOrders];
+                samples = savedSamples ? JSON.parse(savedSamples) : [...defaultSamples];
+                members = savedMembers ? JSON.parse(savedMembers) : [...defaultMembers];
+
+                if (!savedOrders) saveState();
+            } catch (e) {
+                console.error('Gagal memuat data:', e);
+                orders = [...defaultOrders];
+                samples = [...defaultSamples];
+                members = [...defaultMembers];
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+                localStorage.setItem(STORAGE_KEYS.SAMPLES, JSON.stringify(samples));
+                localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
+            } catch (e) {
+                showToast('Gagal menyimpan ke penyimpanan lokal', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 2. FORMATTING & UTILITY FUNCTIONS
+        // =========================================================================
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(angka || 0);
+        }
+
+        function formatDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const options = { day: '2-digit', month: 'short', year: 'numeric' };
+            return new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', options);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 
+                            type === 'error' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400 dark:text-white' : 
+                         type === 'error' ? 'fa-circle-xmark' : 'fa-circle-info';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-xs font-semibold transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function copyText(text) {
+            if (!text) return;
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Resi "${text}" berhasil disalin!`);
+        }
+
+        // Custom Confirm Dialog (Pengganti confirm())
+        let confirmCallback = null;
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirm-cancel-btn').onclick = () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirm-ok-btn').onclick = () => {
+            if (confirmCallback) confirmCallback();
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        };
+
+        // =========================================================================
+        // 3. NAVIGATION & UI CONTROLS
+        // =========================================================================
+        function switchTab(tabName) {
+            // Sembunyikan semua tab
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Update active state sidebar
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 transition';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/50 transition';
+                }
+            });
+
+            // Update judul header desktop
+            const titles = {
+                dashboard: ['Dashboard & Analitik Performa', 'coma.company apk — Pantau arus kas, sisa tagihan dropship, resi terkirim, dan peringkat member.'],
+                orders: ['Data Orderan & Manajemen Resi', 'coma.company apk — Kelola pesanan masuk dari Shopee & TikTok, nomor resi pengiriman, dan status pembayaran.'],
+                samples: ['Sampel Produk Keluar', 'coma.company apk — Pantau pengeluaran produk sampel untuk promosi member dropship & kreator.'],
+                members: ['Member Dropship & Klasemen Top', 'coma.company apk — Peringkat top dropshipper dan rincian saldo tagihan masing-masing member.'],
+                trending: ['Produk Trending & Best Seller', 'coma.company apk — Temukan article produk terlaris agar dropshipper fokus pada barang paling laku.']
+            };
+            document.getElementById('page-title').textContent = titles[tabName][0];
+            document.getElementById('page-subtitle').textContent = titles[tabName][1];
+
+            // Tutup sidebar di mobile
+            closeSidebarMobile();
+
+            if (tabName === 'dashboard') {
+                renderChart(currentChartPeriod);
+            } else if (tabName === 'trending') {
+                renderTrendingSection();
+            }
+        }
+
+        // Mobile Sidebar Toggle
+        const sidebar = document.getElementById('sidebar');
+        document.getElementById('open-sidebar-btn').onclick = () => sidebar.classList.remove('-translate-x-full');
+        document.getElementById('close-sidebar-btn').onclick = closeSidebarMobile;
+        function closeSidebarMobile() {
+            if (window.innerWidth < 1024) {
+                sidebar.classList.add('-translate-x-full');
+            }
+        }
+
+        // Dark Mode Toggle
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        themeToggleBtn.onclick = () => {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            updateThemeUI(isDark);
+            renderChart(currentChartPeriod);
+        };
+
+        function updateThemeUI(isDark) {
+            document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+            document.getElementById('theme-text').textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+        }
+
+        // =========================================================================
+        // 4. CORE CALCULATIONS & DASHBOARD RENDERING
+        // =========================================================================
+        function refreshAllUI() {
+            updateMemberDatalist();
+            calculateDashboardMetrics();
+            renderOrdersTable();
+            renderSamplesTable();
+            renderMembersSection();
+            renderTrendingSection();
+            renderChart(currentChartPeriod);
+        }
+
+        function updateMemberDatalist() {
+            const datalist = document.getElementById('member-datalist');
+            // Gabungkan member terdaftar & nama member yang ada di orderan
+            const uniqueNames = new Set(members.map(m => m.name));
+            orders.forEach(o => uniqueNames.add(o.member));
+            
+            datalist.innerHTML = Array.from(uniqueNames)
+                .map(name => `<option value="${name}">`)
+                .join('');
+        }
+
+        function calculateDashboardMetrics() {
+            let paidAmount = 0;
+            let paidCount = 0;
+            let unpaidAmount = 0;
+            let unpaidPcs = 0;
+            let unpaidOrdersCount = 0;
+            let shippedCount = 0;
+            let shopeeCount = 0;
+            let tiktokCount = 0;
+
+            // Performa waktu
+            const todayStr = getRelativeDate(0);
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+            sevenDaysAgo.setHours(0, 0, 0, 0);
+
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            let dailyOmzet = 0, dailyPcs = 0, dailyOrders = 0;
+            let weeklyOmzet = 0, weeklyPcs = 0, weeklyOrders = 0;
+            let monthlyOmzet = 0, monthlyPcs = 0, monthlyOrders = 0;
+
+            orders.forEach(o => {
+                const total = Number(o.price) * Number(o.qty);
+                
+                // Status Bayar
+                if (o.payment === 'PAID') {
+                    paidAmount += total;
+                    paidCount++;
+                } else {
+                    unpaidAmount += total;
+                    unpaidPcs += Number(o.qty);
+                    unpaidOrdersCount++;
+                }
+
+                // Status Resi & Platform
+                if (o.shipping === 'SHIPPED') shippedCount++;
+                if (o.platform === 'Shopee') shopeeCount++;
+                if (o.platform === 'TikTok') tiktokCount++;
+
+                // Performa Harian, Mingguan, Bulanan
+                const orderDateObj = new Date(o.date + 'T00:00:00');
+                if (o.date === todayStr) {
+                    dailyOmzet += total;
+                    dailyPcs += Number(o.qty);
+                    dailyOrders++;
+                }
+                if (orderDateObj >= sevenDaysAgo) {
+                    weeklyOmzet += total;
+                    weeklyPcs += Number(o.qty);
+                    weeklyOrders++;
+                }
+                if (orderDateObj.getMonth() === currentMonth && orderDateObj.getFullYear() === currentYear) {
+                    monthlyOmzet += total;
+                    monthlyPcs += Number(o.qty);
+                    monthlyOrders++;
+                }
+            });
+
+            // Hitung Sampel Keluar
+            let samplePcs = 0;
+            let sampleValue = 0;
+            samples.forEach(s => {
+                samplePcs += Number(s.qty);
+                sampleValue += Number(s.qty) * Number(s.value);
+            });
+
+            // Update DOM KPI
+            document.getElementById('kpi-paid-amount').textContent = formatRupiah(paidAmount);
+            document.getElementById('kpi-paid-count').textContent = paidCount;
+
+            document.getElementById('kpi-unpaid-amount').textContent = formatRupiah(unpaidAmount);
+            document.getElementById('kpi-unpaid-pcs').textContent = `${unpaidPcs} pcs`;
+            document.getElementById('kpi-unpaid-orders').textContent = unpaidOrdersCount;
+            document.getElementById('badge-unpaid').textContent = unpaidOrdersCount;
+
+            document.getElementById('kpi-shipped-count').textContent = shippedCount;
+            document.getElementById('kpi-total-orders').textContent = orders.length;
+            document.getElementById('kpi-shopee-count').textContent = shopeeCount;
+            document.getElementById('kpi-tiktok-count').textContent = tiktokCount;
+
+            document.getElementById('kpi-sample-pcs').textContent = samplePcs;
+            document.getElementById('kpi-sample-value').textContent = formatRupiah(sampleValue);
+
+            // Update DOM Performa
+            document.getElementById('perf-daily-omzet').textContent = formatRupiah(dailyOmzet);
+            document.getElementById('perf-daily-pcs').textContent = dailyPcs;
+            document.getElementById('perf-daily-orders').textContent = dailyOrders;
+
+            document.getElementById('perf-weekly-omzet').textContent = formatRupiah(weeklyOmzet);
+            document.getElementById('perf-weekly-pcs').textContent = weeklyPcs;
+            document.getElementById('perf-weekly-orders').textContent = weeklyOrders;
+
+            document.getElementById('perf-monthly-omzet').textContent = formatRupiah(monthlyOmzet);
+            document.getElementById('perf-monthly-pcs').textContent = monthlyPcs;
+            document.getElementById('perf-monthly-orders').textContent = monthlyOrders;
+        }
+
+        // =========================================================================
+        // 5. CHARTS (PERFORMA HARIAN, MINGGUAN, BULANAN)
+        // =========================================================================
+        function updateChartPeriod(period) {
+            currentChartPeriod = period;
+            document.querySelectorAll('.chart-period-btn').forEach(btn => {
+                btn.className = 'chart-period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
+            });
+            document.getElementById(`btn-chart-${period}`).className = 'chart-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-600 text-brand-600 dark:text-white shadow-sm transition';
+            renderChart(period);
+        }
+
+        function renderChart(period) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+
+            let labels = [];
+            let shopeeData = [];
+            let tiktokData = [];
+
+            if (period === 'daily') {
+                // 7 hari terakhir per hari
+                for (let i = 6; i >= 0; i--) {
+                    const dStr = getRelativeDate(-i);
+                    const dateObj = new Date(dStr + 'T00:00:00');
+                    labels.push(dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+                    
+                    let sTotal = 0, tTotal = 0;
+                    orders.filter(o => o.date === dStr).forEach(o => {
+                        const val = Number(o.price) * Number(o.qty);
+                        if (o.platform === 'Shopee') sTotal += val;
+                        else tTotal += val;
+                    });
+                    shopeeData.push(sTotal);
+                    tiktokData.push(tTotal);
+                }
+            } else if (period === 'weekly') {
+                // 4 minggu terakhir
+                labels = ['3 Minggu Lalu', '2 Minggu Lalu', 'Minggu Lalu', 'Minggu Ini'];
+                shopeeData = [0, 0, 0, 0];
+                tiktokData = [0, 0, 0, 0];
+
+                const now = new Date();
+                now.setHours(23, 59, 59, 999);
+
+                orders.forEach(o => {
+                    const oDate = new Date(o.date + 'T00:00:00');
+                    const diffDays = Math.floor((now - oDate) / (1000 * 60 * 60 * 24));
+                    let weekIdx = -1;
+                    if (diffDays >= 0 && diffDays < 7) weekIdx = 3;
+                    else if (diffDays >= 7 && diffDays < 14) weekIdx = 2;
+                    else if (diffDays >= 14 && diffDays < 21) weekIdx = 1;
+                    else if (diffDays >= 21 && diffDays < 28) weekIdx = 0;
+
+                    if (weekIdx !== -1) {
+                        const val = Number(o.price) * Number(o.qty);
+                        if (o.platform === 'Shopee') shopeeData[weekIdx] += val;
+                        else tiktokData[weekIdx] += val;
+                    }
+                });
+            } else if (period === 'monthly') {
+                // 6 bulan terakhir
+                const now = new Date();
+                for (let i = 5; i >= 0; i--) {
+                    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const m = d.getMonth();
+                    const y = d.getFullYear();
+                    labels.push(d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' }));
+
+                    let sTotal = 0, tTotal = 0;
+                    orders.forEach(o => {
+                        const oDate = new Date(o.date + 'T00:00:00');
+                        if (oDate.getMonth() === m && oDate.getFullYear() === y) {
+                            const val = Number(o.price) * Number(o.qty);
+                            if (o.platform === 'Shopee') sTotal += val;
+                            else tTotal += val;
+                        }
+                    });
+                    shopeeData.push(sTotal);
+                    tiktokData.push(tTotal);
+                }
+            }
+
+            if (salesChartInstance) {
+                salesChartInstance.destroy();
+            }
+
+            salesChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Shopee',
+                            data: shopeeData,
+                            backgroundColor: '#EE4D2D',
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        },
+                        {
+                            label: 'TikTok Shop',
+                            data: tiktokData,
+                            backgroundColor: isDark ? '#38bdf8' : '#0f172a',
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: textColor, font: { family: 'Inter', size: 12, weight: '600' }, usePointStyle: true }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${formatRupiah(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { family: 'Inter', size: 11 } }
+                        },
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: {
+                                color: textColor,
+                                font: { family: 'Inter', size: 11 },
+                                callback: value => 'Rp ' + (value / 1000) + 'k'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. ORDERS CRUD & TABLE RENDERING
+        // =========================================================================
+        function renderOrdersTable() {
+            const search = document.getElementById('search-order').value.toLowerCase();
+            const fPlatform = document.getElementById('filter-platform').value;
+            const fPayment = document.getElementById('filter-payment').value;
+            const fShipping = document.getElementById('filter-shipping').value;
+
+            const filtered = orders
+                .filter(o => {
+                    const matchSearch = o.member.toLowerCase().includes(search) ||
+                                        o.article.toLowerCase().includes(search) ||
+                                        (o.resi && o.resi.toLowerCase().includes(search));
+                    const matchPlatform = fPlatform === 'ALL' || o.platform === fPlatform;
+                    const matchPayment = fPayment === 'ALL' || o.payment === fPayment;
+                    const matchShipping = fShipping === 'ALL' || o.shipping === fShipping;
+                    return matchSearch && matchPlatform && matchPayment && matchShipping;
+                })
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const tbody = document.getElementById('orders-table-body');
+            const emptyState = document.getElementById('orders-empty-state');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(o => {
+                const total = Number(o.price) * Number(o.qty);
+                const platformBadge = o.platform === 'Shopee'
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-100 text-shopee dark:bg-orange-950/60"><i class="fa-solid fa-bag-shopping"></i> Shopee</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white dark:bg-slate-700"><i class="fa-brands fa-tiktok"></i> TikTok</span>`;
+
+                const shippingBadge = o.shipping === 'SHIPPED'
+                    ? `<button onclick="toggleShippingStatus('${o.id}')" title="Klik ubah status kirim" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-300 transition"><i class="fa-solid fa-check-circle"></i> Terkirim</button>`
+                    : `<button onclick="toggleShippingStatus('${o.id}')" title="Klik tandai sudah dikirim" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-300 transition"><i class="fa-solid fa-clock"></i> Belum Kirim</button>`;
+
+                const paymentBadge = o.payment === 'PAID'
+                    ? `<button onclick="togglePaymentStatus('${o.id}')" title="Klik ubah status bayar" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 transition"><i class="fa-solid fa-circle-check"></i> Lunas</button>`
+                    : `<button onclick="togglePaymentStatus('${o.id}')" title="Klik konfirmasi uang masuk" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-900/40 dark:text-rose-300 transition"><i class="fa-solid fa-circle-exclamation"></i> Belum Bayar</button>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">${formatDateIndo(o.date)}</div>
+                            ${platformBadge}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900 dark:text-white">${o.member}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-medium text-slate-800 dark:text-slate-200">${o.article}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">${formatRupiah(o.price)}</div>
+                            <div class="font-bold text-slate-800 dark:text-slate-200">${o.qty} pcs</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="font-extrabold text-slate-900 dark:text-white">${formatRupiah(total)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="font-mono text-xs text-slate-600 dark:text-slate-300">${o.resi || '<span class="italic text-slate-400">Belum ada resi</span>'}</span>
+                                ${o.resi ? `<button onclick="copyText('${o.resi}')" class="text-slate-400 hover:text-brand-600" title="Salin Resi"><i class="fa-regular fa-copy text-xs"></i></button>` : ''}
+                            </div>
+                            ${shippingBadge}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            ${paymentBadge}
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="editOrder('${o.id}')" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-slate-700 transition" title="Edit Order">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="deleteOrder('${o.id}')" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 transition" title="Hapus Order">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openOrderModal(orderObj = null) {
+            const modal = document.getElementById('order-modal');
+            const form = document.getElementById('order-form');
+            form.reset();
+
+            if (orderObj) {
+                document.getElementById('order-modal-title').textContent = 'Edit Data Orderan';
+                document.getElementById('order-id').value = orderObj.id;
+                document.getElementById('order-date').value = orderObj.date;
+                document.getElementById('order-platform').value = orderObj.platform;
+                document.getElementById('order-member').value = orderObj.member;
+                document.getElementById('order-article').value = orderObj.article;
+                document.getElementById('order-price').value = orderObj.price;
+                document.getElementById('order-qty').value = orderObj.qty;
+                document.getElementById('order-resi').value = orderObj.resi || '';
+                document.getElementById('order-shipping').value = orderObj.shipping;
+                document.getElementById('order-payment').value = orderObj.payment;
+            } else {
+                document.getElementById('order-modal-title').textContent = 'Input Orderan Dropship Baru';
+                document.getElementById('order-id').value = '';
+                document.getElementById('order-date').value = getRelativeDate(0);
+                document.getElementById('order-qty').value = 1;
+            }
+
+            calculateOrderPreview();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function calculateOrderPreview() {
+            const price = Number(document.getElementById('order-price').value) || 0;
+            const qty = Number(document.getElementById('order-qty').value) || 0;
+            document.getElementById('order-total-preview').textContent = formatRupiah(price * qty);
+        }
+
+        function saveOrder(e) {
+            e.preventDefault();
+            const id = document.getElementById('order-id').value;
+            const memberName = document.getElementById('order-member').value.trim();
+            
+            // Otomatis daftarkan member baru jika belum ada di list members
+            if (!members.some(m => m.name.toLowerCase() === memberName.toLowerCase())) {
+                members.push({
+                    id: 'm-' + Date.now(),
+                    name: memberName,
+                    phone: '-',
+                    city: '-'
+                });
+            }
+
+            const orderData = {
+                id: id || 'ord-' + Date.now(),
+                date: document.getElementById('order-date').value,
+                platform: document.getElementById('order-platform').value,
+                member: memberName,
+                article: document.getElementById('order-article').value.trim(),
+                price: Number(document.getElementById('order-price').value),
+                qty: Number(document.getElementById('order-qty').value),
+                resi: document.getElementById('order-resi').value.trim(),
+                shipping: document.getElementById('order-shipping').value,
+                payment: document.getElementById('order-payment').value
+            };
+
+            if (id) {
+                const idx = orders.findIndex(o => o.id === id);
+                if (idx !== -1) orders[idx] = orderData;
+                showToast('Data orderan berhasil diperbarui!');
+            } else {
+                orders.unshift(orderData);
+                showToast('Orderan baru berhasil ditambahkan!');
+            }
+
+            saveState();
+            refreshAllUI();
+            closeModal('order-modal');
+        }
+
+        function editOrder(id) {
+            const ord = orders.find(o => o.id === id);
+            if (ord) openOrderModal(ord);
+        }
+
+        function deleteOrder(id) {
+            showConfirm('Hapus Orderan', 'Data orderan ini akan dihapus permanen dari laporan. Lanjutkan?', () => {
+                orders = orders.filter(o => o.id !== id);
+                saveState();
+                refreshAllUI();
+                showToast('Orderan berhasil dihapus', 'error');
+            });
+        }
+
+        function togglePaymentStatus(id) {
+            const ord = orders.find(o => o.id === id);
+            if (!ord) return;
+            ord.payment = ord.payment === 'PAID' ? 'UNPAID' : 'PAID';
+            saveState();
+            refreshAllUI();
+            showToast(ord.payment === 'PAID' ? 'Status diubah: Sudah Dibayar (Masuk Kas)' : 'Status diubah: Belum Dibayar');
+        }
+
+        function toggleShippingStatus(id) {
+            const ord = orders.find(o => o.id === id);
+            if (!ord) return;
+            ord.shipping = ord.shipping === 'SHIPPED' ? 'PENDING' : 'SHIPPED';
+            saveState();
+            refreshAllUI();
+            showToast(ord.shipping === 'SHIPPED' ? 'Resi ditandai Sudah Dikirim!' : 'Status pengiriman dikembalikan ke Diproses');
+        }
+
+        // =========================================================================
+        // 7. SAMPLES MANAGEMENT (SAMPEL PRODUK KELUAR)
+        // =========================================================================
+        function renderSamplesTable() {
+            const tbody = document.getElementById('samples-table-body');
+            if (samples.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">Belum ada catatan sampel produk keluar.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...samples].sort((a, b) => new Date(b.date) - new Date(a.date));
+            tbody.innerHTML = sorted.map(s => `
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
+                    <td class="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300">${formatDateIndo(s.date)}</td>
+                    <td class="py-3.5 px-4 font-bold text-slate-900 dark:text-white">${s.recipient}</td>
+                    <td class="py-3.5 px-4 font-medium text-slate-800 dark:text-slate-200">${s.article}</td>
+                    <td class="py-3.5 px-4 text-center font-bold text-amber-600 dark:text-amber-400">${s.qty} pcs</td>
+                    <td class="py-3.5 px-4 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">${formatRupiah(s.value)}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400">${s.note || '-'}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <button onclick="deleteSample('${s.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 transition" title="Hapus Sampel">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openSampleModal() {
+            document.getElementById('sample-form').reset();
+            document.getElementById('sample-date').value = getRelativeDate(0);
+            const modal = document.getElementById('sample-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function saveSample(e) {
+            e.preventDefault();
+            const newSample = {
+                id: 'smp-' + Date.now(),
+                date: document.getElementById('sample-date').value,
+                recipient: document.getElementById('sample-recipient').value.trim(),
+                article: document.getElementById('sample-article').value.trim(),
+                qty: Number(document.getElementById('sample-qty').value),
+                value: Number(document.getElementById('sample-value').value),
+                note: document.getElementById('sample-note').value.trim()
+            };
+            samples.unshift(newSample);
+            saveState();
+            refreshAllUI();
+            closeModal('sample-modal');
+            showToast('Catatan sampel produk keluar berhasil disimpan!');
+        }
+
+        function deleteSample(id) {
+            showConfirm('Hapus Catatan Sampel', 'Hapus log sampel produk keluar ini?', () => {
+                samples = samples.filter(s => s.id !== id);
+                saveState();
+                refreshAllUI();
+                showToast('Catatan sampel dihapus', 'error');
+            });
+        }
+
+        // =========================================================================
+        // 8. MEMBERS & TOP DROPSHIP LEADERBOARD
+        // =========================================================================
+        function getAggregatedMemberStats() {
+            const statsMap = new Map();
+
+            // Inisialisasi dari daftar member
+            members.forEach(m => {
+                statsMap.set(m.name.toLowerCase(), {
+                    id: m.id,
+                    name: m.name,
+                    phone: m.phone || '-',
+                    city: m.city || '-',
+                    totalOrders: 0,
+                    totalPcs: 0,
+                    totalOmzet: 0,
+                    paidAmount: 0,
+                    unpaidAmount: 0
+                });
+            });
+
+            // Akumulasi dari orders
+            orders.forEach(o => {
+                const key = o.member.toLowerCase();
+                if (!statsMap.has(key)) {
+                    statsMap.set(key, {
+                        id: 'auto-' + key,
+                        name: o.member,
+                        phone: '-',
+                        city: '-',
+                        totalOrders: 0,
+                        totalPcs: 0,
+                        totalOmzet: 0,
+                        paidAmount: 0,
+                        unpaidAmount: 0
+                    });
+                }
+                const entry = statsMap.get(key);
+                const val = Number(o.price) * Number(o.qty);
+                entry.totalOrders += 1;
+                entry.totalPcs += Number(o.qty);
+                entry.totalOmzet += val;
+                if (o.payment === 'PAID') entry.paidAmount += val;
+                else entry.unpaidAmount += val;
+            });
+
+            // Urutkan berdasarkan Omzet tertinggi (Klasemen Top)
+            return Array.from(statsMap.values()).sort((a, b) => b.totalOmzet - a.totalOmzet);
+        }
+
+        function renderMembersSection() {
+            const leaderboard = getAggregatedMemberStats();
+
+            // 1. Render Mini Leaderboard di Dashboard
+            const miniContainer = document.getElementById('dashboard-top-leaderboard');
+            const top5 = leaderboard.slice(0, 5);
+            miniContainer.innerHTML = top5.map((m, idx) => {
+                const medalColors = [
+                    'bg-amber-100 text-amber-700 border-amber-300',
+                    'bg-slate-200 text-slate-700 border-slate-300',
+                    'bg-orange-100 text-orange-800 border-orange-300',
+                    'bg-slate-100 text-slate-500 border-slate-200',
+                    'bg-slate-100 text-slate-500 border-slate-200'
+                ];
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/60">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-7 h-7 rounded-lg border ${medalColors[idx]} flex items-center justify-center text-xs font-extrabold shrink-0">
+                                #${idx + 1}
+                            </div>
+                            <div class="truncate">
+                                <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${m.name}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">${m.totalPcs} pcs • ${m.totalOrders} order</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <div class="text-xs font-extrabold text-brand-600 dark:text-brand-400">${formatRupiah(m.totalOmzet)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. Render Podium Top 3 di Tab Member & Klasemen
+            const podiumContainer = document.getElementById('podium-container');
+            const top3 = leaderboard.slice(0, 3);
+            const podiumStyles = [
+                { badge: 'JUARA 1 • TOP DROPSHIPPER', icon: 'fa-crown text-amber-400', border: 'border-amber-400/50 bg-white/10' },
+                { badge: 'PERINGKAT 2', icon: 'fa-medal text-slate-300', border: 'border-white/15 bg-white/5' },
+                { badge: 'PERINGKAT 3', icon: 'fa-award text-orange-400', border: 'border-white/15 bg-white/5' }
+            ];
+
+            podiumContainer.innerHTML = top3.map((m, i) => `
+                <div class="rounded-2xl p-5 border ${podiumStyles[i].border} backdrop-blur-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase text-slate-300 mb-2">
+                            <span>${podiumStyles[i].badge}</span>
+                            <i class="fa-solid ${podiumStyles[i].icon} text-lg"></i>
+                        </div>
+                        <div class="text-lg font-extrabold text-white truncate">${m.name}</div>
+                        <div class="text-xs text-slate-300 mt-0.5">${m.city} • ${m.totalOrders} Transaksi (${m.totalPcs} pcs)</div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/10 flex items-end justify-between">
+                        <div>
+                            <div class="text-[10px] text-slate-400 uppercase">Total Omzet</div>
+                            <div class="text-xl font-extrabold text-amber-300">${formatRupiah(m.totalOmzet)}</div>
+                        </div>
+                        ${m.unpaidAmount > 0 ? `<span class="text-[10px] bg-rose-500/30 text-rose-200 px-2 py-0.5 rounded-md border border-rose-400/30">Sisa: ${formatRupiah(m.unpaidAmount)}</span>` : `<span class="text-[10px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-md">Lunas</span>`}
+                    </div>
+                </div>
+            `).join('');
+
+            // 3. Render Tabel Lengkap Member
+            const searchMember = document.getElementById('search-member').value.toLowerCase();
+            const filteredMembers = leaderboard.filter(m => m.name.toLowerCase().includes(searchMember));
+            const tbody = document.getElementById('members-table-body');
+
+            tbody.innerHTML = filteredMembers.map((m) => {
+                const actualRank = leaderboard.findIndex(x => x.name === m.name) + 1;
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-extrabold ${actualRank <= 3 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">
+                                #${actualRank}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900 dark:text-white">${m.name}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400">${m.phone} • ${m.city}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-semibold text-slate-700 dark:text-slate-300">${m.totalOrders}</td>
+                        <td class="py-3.5 px-4 text-center font-bold text-slate-800 dark:text-slate-200">${m.totalPcs} pcs</td>
+                        <td class="py-3.5 px-4 text-right font-extrabold text-brand-600 dark:text-brand-400">${formatRupiah(m.totalOmzet)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400">${formatRupiah(m.paidAmount)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${m.unpaidAmount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}">
+                            ${formatRupiah(m.unpaidAmount)}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="deleteMember('${m.name}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 transition" title="Hapus dari daftar member">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openMemberModal() {
+            document.getElementById('member-form').reset();
+            const modal = document.getElementById('member-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function saveMember(e) {
+            e.preventDefault();
+            const name = document.getElementById('member-name').value.trim();
+            if (members.some(m => m.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Nama member sudah terdaftar!', 'error');
+                return;
+            }
+            members.push({
+                id: 'm-' + Date.now(),
+                name: name,
+                phone: document.getElementById('member-phone').value.trim() || '-',
+                city: document.getElementById('member-city').value.trim() || '-'
+            });
+            saveState();
+            refreshAllUI();
+            closeModal('member-modal');
+            showToast(`Member "${name}" berhasil ditambahkan!`);
+        }
+
+        function deleteMember(name) {
+            showConfirm('Hapus Member', `Hapus "${name}" dari daftar member terdaftar? (Riwayat order tetap tersimpan)`, () => {
+                members = members.filter(m => m.name.toLowerCase() !== name.toLowerCase());
+                saveState();
+                refreshAllUI();
+                showToast('Member dihapus dari daftar', 'error');
+            });
+        }
+
+        // =========================================================================
+        // 8B. PRODUK TRENDING / BEST SELLER ANALYTICS
+        // =========================================================================
+        function getTrendingProductsStats(platformFilter = 'ALL') {
+            const productMap = new Map();
+
+            orders.forEach(o => {
+                if (platformFilter !== 'ALL' && o.platform !== platformFilter) return;
+
+                const key = o.article.trim().toLowerCase();
+                const qty = Number(o.qty) || 0;
+                const price = Number(o.price) || 0;
+                const omzet = qty * price;
+
+                if (!productMap.has(key)) {
+                    productMap.set(key, {
+                        article: o.article.trim(),
+                        totalPcs: 0,
+                        orderCount: 0,
+                        totalOmzet: 0,
+                        latestPrice: price,
+                        shopeePcs: 0,
+                        tiktokPcs: 0
+                    });
+                }
+
+                const item = productMap.get(key);
+                item.totalPcs += qty;
+                item.orderCount += 1;
+                item.totalOmzet += omzet;
+                item.latestPrice = price;
+                if (o.platform === 'Shopee') item.shopeePcs += qty;
+                else item.tiktokPcs += qty;
+            });
+
+            const list = Array.from(productMap.values());
+            list.sort((a, b) => {
+                if (trendingSortBy === 'omzet') {
+                    return b.totalOmzet - a.totalOmzet || b.totalPcs - a.totalPcs;
+                }
+                return b.totalPcs - a.totalPcs || b.totalOmzet - a.totalOmzet;
+            });
+            return list;
+        }
+
+        function setTrendingSort(sortKey) {
+            trendingSortBy = sortKey;
+            const btnPcs = document.getElementById('sort-trending-pcs');
+            const btnOmzet = document.getElementById('sort-trending-omzet');
+
+            if (sortKey === 'pcs') {
+                btnPcs.className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-orange-600 shadow transition';
+                btnOmzet.className = 'px-3.5 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/10 transition';
+            } else {
+                btnOmzet.className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-orange-600 shadow transition';
+                btnPcs.className = 'px-3.5 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/10 transition';
+            }
+            renderTrendingSection();
+        }
+
+        function getDominantChannelBadge(item) {
+            if (item.shopeePcs > item.tiktokPcs) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-100 text-shopee dark:bg-orange-950/60"><i class="fa-solid fa-bag-shopping"></i> Shopee (${item.shopeePcs} pcs)</span>`;
+            } else if (item.tiktokPcs > item.shopeePcs) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white dark:bg-slate-700"><i class="fa-brands fa-tiktok"></i> TikTok (${item.tiktokPcs} pcs)</span>`;
+            } else {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"><i class="fa-solid fa-scale-balanced"></i> Seimbang</span>`;
+            }
+        }
+
+        function renderTrendingSection() {
+            const allTrending = getTrendingProductsStats('ALL');
+
+            // 1. Render Widget Top 3 Produk Trending di Dashboard
+            const dashTrendingEl = document.getElementById('dashboard-trending-products');
+            if (dashTrendingEl) {
+                if (allTrending.length === 0) {
+                    dashTrendingEl.innerHTML = `<p class="text-xs text-slate-400 col-span-3">Belum ada data penjualan produk.</p>`;
+                } else {
+                    dashTrendingEl.innerHTML = allTrending.slice(0, 3).map((item, idx) => `
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${idx === 0 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300' : 'bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}">
+                                        <i class="fa-solid fa-fire-flame-curved text-orange-500"></i> #${idx + 1} ${idx === 0 ? 'BEST SELLER' : 'TRENDING'}
+                                    </span>
+                                    <span class="text-xs font-extrabold text-slate-900 dark:text-white">${item.totalPcs} pcs</span>
+                                </div>
+                                <div class="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">${item.article}</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${item.orderCount} order • ${formatRupiah(item.latestPrice)}/pcs</div>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between">
+                                <span class="text-[11px] font-semibold text-slate-500">Omzet:</span>
+                                <span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${formatRupiah(item.totalOmzet)}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // 2. Render Top 3 Cards & Tabel di Tab Produk Trending
+            const searchVal = (document.getElementById('search-trending')?.value || '').toLowerCase();
+            const platformFilter = document.getElementById('filter-trending-platform')?.value || 'ALL';
+
+            const filtered = getTrendingProductsStats(platformFilter).filter(p =>
+                p.article.toLowerCase().includes(searchVal)
+            );
+
+            const topCardsEl = document.getElementById('trending-top-cards');
+            const tbodyEl = document.getElementById('trending-table-body');
+            if (!topCardsEl || !tbodyEl) return;
+
+            const top3 = filtered.slice(0, 3);
+            const cardThemes = [
+                'border-orange-300 dark:border-orange-700/70 bg-gradient-to-br from-orange-50/80 to-white dark:from-orange-950/30 dark:to-slate-800',
+                'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800',
+                'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
+            ];
+
+            if (top3.length === 0) {
+                topCardsEl.innerHTML = `<div class="col-span-3 text-center py-8 text-xs text-slate-400 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">Tidak ada produk trending sesuai filter.</div>`;
+            } else {
+                topCardsEl.innerHTML = top3.map((p, idx) => `
+                    <div class="rounded-2xl p-5 border ${cardThemes[idx]} shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold ${idx === 0 ? 'bg-orange-500 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+                                    <i class="fa-solid ${idx === 0 ? 'fa-crown' : 'fa-fire'}"></i> #${idx + 1} ${idx === 0 ? 'Paling Best Seller' : 'Produk Trending'}
+                                </span>
+                                ${getDominantChannelBadge(p)}
+                            </div>
+                            <h4 class="font-extrabold text-base text-slate-900 dark:text-white">${p.article}</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Harga satuan: <strong class="text-slate-700 dark:text-slate-200">${formatRupiah(p.latestPrice)}</strong> • ${p.orderCount} pesanan</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-700 grid grid-cols-2 gap-2">
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-400">Terjual</div>
+                                <div class="text-lg font-extrabold text-orange-600 dark:text-orange-400">${p.totalPcs} pcs</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] uppercase font-bold text-slate-400">Total Omzet</div>
+                                <div class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${formatRupiah(p.totalOmzet)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            if (filtered.length === 0) {
+                tbodyEl.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">Belum ada data produk untuk ditampilkan.</td></tr>`;
+                return;
+            }
+
+            const maxPcs = filtered[0].totalPcs || 1;
+            tbodyEl.innerHTML = filtered.map((p, idx) => {
+                const rank = idx + 1;
+                const isHot = p.totalPcs >= Math.max(5, maxPcs * 0.6);
+                const trendBadge = isHot
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"><i class="fa-solid fa-fire"></i> Best Seller</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"><i class="fa-solid fa-arrow-trend-up"></i> Naik Daun</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-extrabold ${rank <= 3 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">
+                                #${rank}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-slate-900 dark:text-white">${p.article}</td>
+                        <td class="py-3.5 px-4 text-center font-extrabold text-orange-600 dark:text-orange-400">${p.totalPcs} pcs</td>
+                        <td class="py-3.5 px-4 text-center font-semibold text-slate-700 dark:text-slate-300">${p.orderCount}x</td>
+                        <td class="py-3.5 px-4 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">${formatRupiah(p.latestPrice)}</td>
+                        <td class="py-3.5 px-4 text-right font-extrabold text-emerald-600 dark:text-emerald-400">${formatRupiah(p.totalOmzet)}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">${getDominantChannelBadge(p)}</td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${trendBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 9. MODAL HELPERS, EXPORT CSV & RESET
+        // =========================================================================
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportDataCSV() {
+            if (orders.length === 0) {
+                showToast('Tidak ada data orderan untuk diexport', 'error');
+                return;
+            }
+            const headers = ['Tanggal', 'Aplikasi', 'Nama Member', 'Article Produk', 'Harga Per Pcs', 'Qty', 'Total Tagihan', 'No Resi', 'Status Kirim', 'Status Bayar'];
+            const rows = orders.map(o => [
+                o.date,
+                o.platform,
+                `"${o.member}"`,
+                `"${o.article}"`,
+                o.price,
+                o.qty,
+                o.price * o.qty,
+                `"${o.resi || '-'}"`,
+                o.shipping === 'SHIPPED' ? 'Sudah Dikirim' : 'Belum Dikirim',
+                o.payment === 'PAID' ? 'Sudah Dibayar' : 'Belum Dibayar'
+            ]);
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `Laporan_Dropship_${getRelativeDate(0)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Laporan CSV berhasil diunduh!');
+        }
+
+        function confirmResetDemo() {
+            showConfirm('Reset Data ke Contoh Awal', 'Semua perubahan akan dikembalikan ke data simulasi awal. Lanjutkan?', () => {
+                localStorage.removeItem(STORAGE_KEYS.ORDERS);
+                localStorage.removeItem(STORAGE_KEYS.SAMPLES);
+                localStorage.removeItem(STORAGE_KEYS.MEMBERS);
+                loadState();
+                refreshAllUI();
+                showToast('Data berhasil direset ke contoh awal!');
+            });
+        }
+
+        // =========================================================================
+        // 10. INITIALIZE APPLICATION ON LOAD
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                updateThemeUI(true);
+            }
+            loadState();
+            refreshAllUI();
+        });
+    </script>
+</body>
+</html>
